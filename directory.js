@@ -1,0 +1,8 @@
+(()=>{
+const key='pokehunt-directory-v5';const status=document.getElementById('directoryStatus');
+function valid(d){return d?.schema===1&&typeof d.version==='string'&&typeof d.published==='string'&&Array.isArray(d.shops)&&d.shops.length>0&&new Set(d.shops.map(s=>s.id)).size===d.shops.length&&d.shops.every(s=>typeof s.id==='string'&&/^[-_a-zA-Z0-9]+$/.test(s.id)&&['name','city','area','category','priority','description','map'].every(k=>typeof s[k]==='string')&&Array.isArray(s.tags)&&s.tags.every(t=>typeof t==='string')&&(!s.hours||(Array.isArray(s.hours)&&s.hours.length===7&&s.hours.every(h=>h===null||(Array.isArray(h)&&h.length===2&&h.every(Number.isFinite)&&h[0]>=0&&h[1]<=1440&&h[0]<h[1]))))&&(!s.hoursSource||/^https:\/\//.test(s.hoursSource)));}
+function apply(d){if(!valid(d))throw Error('Invalid directory. Previous data retained.');SHOPS=d.shops;status.textContent='Directory published '+d.published+' · '+SHOPS.length+' locations · '+d.version;render();document.dispatchEvent(new Event('directory-updated'));}
+try{const old=JSON.parse(localStorage.getItem(key)||'null');if(valid(old))apply(old)}catch{}
+async function refresh(){const b=document.getElementById('refreshDirectory');b.disabled=true;try{const r=await fetch('./directory.json?refresh='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('Directory unavailable');const d=await r.json();if(!valid(d))throw Error('Invalid directory');try{localStorage.setItem(key,JSON.stringify(d))}catch{}apply(d);status.textContent+=' · checked just now';}catch(e){status.textContent+=' · refresh failed; keeping current directory.'}finally{b.disabled=false}}
+document.getElementById('refreshDirectory').onclick=refresh;
+})();
